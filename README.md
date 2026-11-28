@@ -1,8 +1,8 @@
-# ElevenLabs Claude Voice Agent
+# ElevenLabs AI Voice Agent
 
-[![tests](https://github.com/ParishSynthMind/elevenlabs-claude-voice-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/ParishSynthMind/elevenlabs-claude-voice-agent/actions/workflows/tests.yml)
+[![tests](https://github.com/ParishSynthMind/elevenlabs-ai-voice-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/ParishSynthMind/elevenlabs-ai-voice-agent/actions/workflows/tests.yml)
 
-A voice receptionist built on **ElevenLabs Agents** (Conversational AI) with **Claude** as the brain. It answers questions from a knowledge base, checks free slots and books them, captures leads (only with the caller's consent) and hands the caller over to a person, through **server tools** that ElevenLabs calls on your own backend. After every call ElevenLabs sends a **signed post-call webhook**; the server verifies it, logs the transcript, cost and outcome, and emails the team a summary.
+A voice receptionist built on **ElevenLabs Agents** (Conversational AI) with **an LLM** as the brain. It answers questions from a knowledge base, checks free slots and books them, captures leads (only with the caller's consent) and hands the caller over to a person, through **server tools** that ElevenLabs calls on your own backend. After every call ElevenLabs sends a **signed post-call webhook**; the server verifies it, logs the transcript, cost and outcome, and emails the team a summary.
 
 Around it, the things a business needs before letting a voice bot talk to its customers:
 
@@ -12,18 +12,18 @@ Around it, the things a business needs before letting a voice bot talk to its cu
 - **One setup script** that creates (and pauses, resumes, deletes) the agent, its tools, knowledge base, dictionary, webhook and workspace secret through the ElevenLabs API, so nothing is clicked together by hand.
 
 <!-- LIVE-STATUS -->
-**Status (18 Nov 2026): tested live on a real ElevenLabs account** (Creator plan, a separate API key limited to 7 scopes and a 3,000-credit cap). The agent was created entirely by `scripts/setup_agent.py` and read back from the API. **Two real voice calls** were made with a scripted synthetic caller: the AI disclosure was spoken first, Claude Sonnet 5.5 answered from the knowledge base, ElevenLabs called our **server tool** `check_availability` (secret header verified) and offered the 9am slot, and both **post-call webhooks** arrived with a valid `ElevenLabs-Signature` and were logged (435 and 495 credits). **Booking, lead capture and handover were tested by simulation**: the same server endpoints ElevenLabs called live, driven offline with ElevenLabs-format requests (see below), not over a real call. The narration script was only dry-run. Further live calls were skipped on purpose to save credits. 176 offline tests in CI.
+**Status (18 Nov 2026): tested live on a real ElevenLabs account** (Creator plan, a separate API key limited to 7 scopes and a 3,000-credit cap). The agent was created entirely by `scripts/setup_agent.py` and read back from the API. **Two real voice calls** were made with a scripted synthetic caller: the AI disclosure was spoken first, the AI model answered from the knowledge base, ElevenLabs called our **server tool** `check_availability` (secret header verified) and offered the 9am slot, and both **post-call webhooks** arrived with a valid `ElevenLabs-Signature` and were logged (435 and 495 credits). **Booking, lead capture and handover were tested by simulation**: the same server endpoints ElevenLabs called live, driven offline with ElevenLabs-format requests (see below), not over a real call. The narration script was only dry-run. Further live calls were skipped on purpose to save credits. 176 offline tests in CI.
 <!-- /LIVE-STATUS -->
 
 ![A real ElevenLabs call: disclosure first, a knowledge-base answer and a real server-tool call](media/live-call.png)
 
-*Real call, 17 Nov 2026 (`examples/live-run/call2-client.json`, agent audio in `call2-agent-voice.m4a`). The test caller asked about parking and the earliest check-up: the agent answered from the knowledge base, called our `check_availability` tool and offered 9am. Claude then asked whether the caller was a new patient; the scripted caller had no line for that, so the 55-second test cap ended the call before the booking.*
+*Real call, 17 Nov 2026 (`examples/live-run/call2-client.json`, agent audio in `call2-agent-voice.m4a`). The test caller asked about parking and the earliest check-up: the agent answered from the knowledge base, called our `check_availability` tool and offered 9am. The AI then asked whether the caller was a new patient; the scripted caller had no line for that, so the 55-second test cap ended the call before the booking.*
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    C[Caller: phone or web] <-->|voice| E[ElevenLabs Agent<br/>STT + Claude Sonnet 5.5 + TTS<br/>knowledge base, dictionary]
+    C[Caller: phone or web] <-->|voice| E[ElevenLabs Agent<br/>STT + the AI model + TTS<br/>knowledge base, dictionary]
     E -->|server tool + X-Agent-Tool-Secret| T[/tools/check_availability<br/>book_appointment<br/>capture_lead<br/>handover/]
     T --> G{cost guard}
     G --> K[calendar: local SQLite or Google]
@@ -34,7 +34,7 @@ flowchart LR
     W --> S[summary email + credits into the daily budget]
 ```
 
-1. **The agent** (`voiceagent/agent_spec.py`): Claude Sonnet 5.5 as the LLM, an ElevenLabs voice on `eleven_flash_v2` (ElevenLabs only allows the turbo/flash v2 models for English agents; other languages get `eleven_flash_v2_5`), the clinic FAQ as a knowledge-base document, the pronunciation dictionary on the agent's TTS, the four server tools plus ElevenLabs' built-in `end_call`. The system prompt keeps it to the business, tells it never to give medical advice, to confirm details back and to use `handover` when unsure.
+1. **The agent** (`voiceagent/agent_spec.py`): the AI model as the LLM, an ElevenLabs voice on `eleven_flash_v2` (ElevenLabs only allows the turbo/flash v2 models for English agents; other languages get `eleven_flash_v2_5`), the clinic FAQ as a knowledge-base document, the pronunciation dictionary on the agent's TTS, the four server tools plus ElevenLabs' built-in `end_call`. The system prompt keeps it to the business, tells it never to give medical advice, to confirm details back and to use `handover` when unsure.
 2. **First message** (`voiceagent/disclosure.py`): "Hi, this is Cimo, an AI assistant for Harbour Dental Clinic. This call is recorded and transcribed so the team can follow up. How can I help today?" Interruptions are switched off for it, so the disclosure is always heard in full (Vibe Coding Playbook rule B18). The line can only be removed with a written client request (`AI_DISCLOSURE_REMOVED_BY_WRITTEN_REQUEST`).
 3. **Server tools** (`voiceagent/tools.py`, `POST /tools/{name}`): each tool request carries a secret header whose value ElevenLabs reads from a **workspace secret** (so the value is never in the agent config). Wrong or missing header: 401. ElevenLabs also passes the conversation id, so every booking, lead and handover is tied to its call.
    - `check_availability`: free 30-minute slots from opening hours minus existing bookings, with a minimum notice.
@@ -97,7 +97,7 @@ python scripts/local_run.py     # the whole server path offline -> examples/loca
 | Part | Status |
 |---|---|
 | Agent, 4 webhook tools, workspace secret, knowledge base, pronunciation dictionary, post-call webhook, all created by `setup_agent.py` through the ElevenLabs API | **Proven live** 17 Nov 2026, read back from the API (`agent-readback.json`) |
-| Real voice call: disclosure first (uninterruptible), Claude Sonnet 5.5 answers from the knowledge base, ElevenLabs speech-to-text gets name and phone number right | **Proven live**, 2 calls (`call1-client.json`, `call2-client.json`, agent audio `.m4a`) |
+| Real voice call: disclosure first (uninterruptible), the AI model answers from the knowledge base, ElevenLabs speech-to-text gets name and phone number right | **Proven live**, 2 calls (`call1-client.json`, `call2-client.json`, agent audio `.m4a`) |
 | ElevenLabs calling our server tool with the secret header | **Proven live**: `check_availability` on call 2, HTTP 200 (`server-tool-events.json`, `server.log`); a request without the header got 401 through the same public URL |
 | Post-call webhook with `ElevenLabs-Signature` | **Proven live**: both calls, verified with the real secret, logged with credits (`server-calls.json`, `server-webhook-events.json`) |
 | Max call length, daily call limit, concurrency, signed URLs only, kill switch | **Proven live** as settings ElevenLabs accepted and returned; `pause` (daily limit 0, concurrency 0) applied and read back 18 Nov 2026 |
@@ -113,7 +113,7 @@ python scripts/local_run.py     # the whole server path offline -> examples/loca
 
 - ElevenLabs refuses `eleven_flash_v2_5` for English agents ("English Agents must use turbo or flash v2"). The spec now picks `eleven_flash_v2` for English. `setup_agent.py create` saves every ID as it goes, so the failed first attempt resumed without making duplicates.
 - The agent's audio arrives faster than real time. The first test caller replied as soon as audio stopped arriving, i.e. during the (uninterruptible) greeting, and its line was dropped. The client now tracks when the audio would finish *playing* (`voiceagent/callclient.py`, tested).
-- Claude asks clarifying questions a fixed script does not expect ("new or existing patient?"). Test scripts now give those details up front.
+- The AI asks clarifying questions a fixed script does not expect ("new or existing patient?"). Test scripts now give those details up front.
 
 ## Honest limits
 
@@ -141,7 +141,7 @@ python scripts/local_run.py     # the whole server path offline -> examples/loca
 |---|---|---|---|---|
 | ElevenLabs API | `v1` REST + agent WebSocket (no dated versions) | `voiceagent/elevenlabs_api.py` | none published | 2027-02 |
 | ElevenLabs TTS model | `eleven_flash_v2` (English agent), `eleven_flash_v2_5` (narration, other languages) | `voiceagent/config.py` | none announced | 2027-02 |
-| Claude model (inside ElevenLabs) | `claude-sonnet-5-5` | `AGENT_LLM` | none announced | 2027-02 |
+| AI model (inside ElevenLabs) | `claude-sonnet-5-5` | `AGENT_LLM` | none announced | 2027-02 |
 | Python | 3.12 (CI) | `.github/workflows/tests.yml` | 2028-10 | 2027-10 |
 
 ## When something breaks (Tier 1 runbook)
@@ -155,7 +155,7 @@ python scripts/local_run.py     # the whole server path offline -> examples/loca
 | Agent declines to book, says to take a message | Cost guard tripped (daily credit budget) | `GET /guard`; the budget resets at midnight local time; `POST /guard/resume` only after checking spend |
 | `agents/create` 400 about the TTS model | English agent on a non-v2 model | Keep `eleven_flash_v2` for English |
 | Agent mispronounces a name | Missing dictionary rule | Add an alias rule to `data/pronunciation.json`, `setup_agent.py update` |
-| Errors about the LLM | Model id retired | Change `AGENT_LLM` to a current Claude id from ElevenLabs' supported list, `update` |
+| Errors about the LLM | Model id retired | Change `AGENT_LLM` to a current model id from ElevenLabs' supported list, `update` |
 
 ## Tests
 
@@ -167,6 +167,10 @@ ruff check . && pytest -v
 
 Scheduling, calendar and notification code is adapted from this account's [retell-ai-receptionist](https://github.com/ParishSynthMind/retell-ai-receptionist).
 
+## Tech stack
+
+LLM: Anthropic Claude via the ElevenLabs Agents platform, swappable.
+
 ## Licence
 
-MIT. Built by ParishSynthMind with Claude Code.
+MIT. Built by ParishSynthMind with an AI coding agent.

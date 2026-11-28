@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "elevenlabs-claude-voice-agent"
+name = "elevenlabs-ai-voice-agent"
 version = "0.1.0"
 description = "ElevenLabs Agents voice agent with Claude: knowledge base, server tools (book a slot, capture a lead, hand over), signed post-call webhooks, AI disclosure, cost guard, plus a credit-safe narration script with a pronunciation dictionary."
 requires-python = ">=3.11"

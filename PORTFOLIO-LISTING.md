@@ -14,7 +14,7 @@ A voice receptionist on ElevenLabs Agents with Claude as the brain. It answers f
 (Use the closest Upwork tags; if "Voice Agent" is not offered, use "Conversational AI".)
 
 **Images:** `media/thumbnail-4x3.png` (cover, 1200x900), `media/live-call.png`, `media/live-webhook.png`, `media/live-agent-settings.png` (all from the real calls). Optional 5th: `media/local-run.png`.
-**Web link block:** https://github.com/ParishSynthMind/elevenlabs-claude-voice-agent
+**Web link block:** https://github.com/ParishSynthMind/elevenlabs-ai-voice-agent
 
 ## PeoplePerHour (200 characters max, no links)
 ElevenLabs voice agent with Claude: answers calls, checks and books slots, takes leads, hands over to staff. Cost caps, AI disclosure. Real calls tested; booking simulated. Code on request.
@@ -24,7 +24,7 @@ ElevenLabs voice agent with Claude: answers calls, checks and books slots, takes
 ## LinkedIn
 **Featured card title:** ElevenLabs Claude Voice Agent
 **Blurb:** A voice receptionist on ElevenLabs Agents with Claude: knowledge-base answers, booking and lead tools on my own server, signed webhooks, cost caps and an AI disclosure. Real calls tested; booking tested by simulation.
-**Link:** https://github.com/ParishSynthMind/elevenlabs-claude-voice-agent
+**Link:** https://github.com/ParishSynthMind/elevenlabs-ai-voice-agent
 **Skills to add:** ElevenLabs (or closest), Voice User Interface / Conversational AI. Re-check the headline after saving. Nothing posted to the feed.
 
 ## GitHub
